@@ -49,3 +49,38 @@ indistinguishable from doing no highlighting at all, while the official renderer
 Commit counts are identical, so React's automatic batching is already coalescing the per-token
 `setState` calls. DOM mutations differ by only 27% while wall clock differs by 177%, which puts the
 cost in reconciliation — every commit walks the whole flat token list.
+
+## Benchmarking a patched renderer
+
+To measure a change to `ShikiStreamRenderer` itself, build it and add a fourth arm:
+
+```bash
+# in a shiki checkout
+cd packages/stream && pnpm build
+cp -R dist/react.mjs dist/shared /path/to/this-repo/src/pr/
+```
+
+```jsx
+// src/main.jsx
+import { ShikiStreamRenderer as Patched } from './pr/react.mjs'
+
+// add to `runs`, next to the official arm:
+async 'ShikiStreamRenderer (patched)'() {
+  let ctl
+  const src = new ReadableStream({ start(c) { ctl = c } })
+  const stream = src.pipeThrough(new CodeToTokenTransformStream({ highlighter: hl, ...opts, allowRecalls: true }))
+  const el = prof(<Patched stream={stream} />)
+  return drive((c) => { ctl.enqueue(c); return el })
+},
+```
+
+Result for [shikijs/shiki#1311](https://github.com/shikijs/shiki/pull/1311), same 783 frames / 5 interleaved rounds:
+
+| renderer | DOM mutations | nodes created | wall clock |
+|---|---|---|---|
+| no highlighting (floor) | 782 | 1 | 15.49s ±0.17 |
+| `ShikiStreamRenderer` on `main` | 18516 | 12556 | 29.21s ±7.83 |
+| `ShikiStreamRenderer` with the PR | 18516 | 12556 | 15.52s ±0.41 |
+| line-grouped + memo (reference) | 14593 | 9396 | 15.27s ±0.02 |
+
+DOM counts are unchanged by the PR — the win is entirely in reconciliation.

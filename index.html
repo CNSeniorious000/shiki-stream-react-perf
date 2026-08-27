@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>@shikijs/stream — React renderer frame cost</title>
+    <style>
+      :root { color-scheme: light dark }
+      body { font: 14px/1.5 ui-monospace, monospace; margin: 2rem; max-width: 60rem }
+      table { border-collapse: collapse; margin: 1rem 0 }
+      th, td { border: 1px solid #8884; padding: .3rem .7rem; text-align: right }
+      th:first-child, td:first-child { text-align: left }
+      #out { min-height: 6rem }
+      .shiki, pre { max-height: 12rem; overflow: auto; background: #8881; padding: .5rem }
+    </style>
+  </head>
+  <body>
+    <h1>@shikijs/stream — React renderer frame cost</h1>
+    <p>Streams a ~600-line TypeScript block one 32-byte chunk per animation frame, and records the gap between consecutive <code>requestAnimationFrame</code> timestamps.</p>
+    <button id="run">Run benchmark</button>
+    <div id="out"></div>
+    <div id="stage"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
